@@ -49,7 +49,7 @@ if(NOT TARGET scc-util)
     FetchContent_Declare(
         scc_git
         GIT_REPOSITORY https://github.com/Minres/SystemC-Components.git
-        GIT_TAG f157ce1e
+        GIT_TAG 2d26a07b
     )
     FetchContent_GetProperties(scc_git)
     FetchContent_MakeAvailable(scc_git)
