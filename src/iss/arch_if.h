@@ -40,6 +40,12 @@
 #include <dbt_rise_common.h>
 #include <iss/checkpoint_if.h>
 
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <tuple>
+#include <utility>
+
 namespace iss {
 /**
  * exception to be thrown if the architecture encounters a synchronous trap
@@ -102,7 +108,7 @@ public:
      * @param data pointer to the memory to read into
      * @return success or failure of access
      */
-    virtual inline iss::status read(const addr_t& addr, const unsigned length, uint8_t* const data) = 0;
+    virtual iss::status read(const addr_t& addr, const unsigned length, uint8_t* const data) = 0;
     /**
      * @brief read from addresses
      *
@@ -125,7 +131,7 @@ public:
      * @param data pointer to the memory to write from
      * @return success or failure of access
      */
-    virtual inline iss::status write(const addr_t& addr, const unsigned length, const uint8_t* const data) = 0;
+    virtual iss::status write(const addr_t& addr, const unsigned length, const uint8_t* const data) = 0;
     /**
      * @brief write to addresses
      *
@@ -183,10 +189,10 @@ public:
      */
     virtual void disass_output(std::string const& /*instr*/) {};
     /**
-     * @brief checks if a handler for unknow instructions is registered
+     * @brief checks if a handler for unknown instructions is registered
      *
      * @return true a handler is registered
-     * @return false no handler is regsitered
+     * @return false no handler is registered
      */
     virtual bool can_handle_unknown_instruction() { return false; };
     /**
@@ -194,10 +200,10 @@ public:
      *
      * @param addr address of the instruction
      * @param len length of the instruction in bytes
-     * @param instr pointer to the instrction word
-     * @return uint64_t address of the next instruction to fetch
+     * @param instr pointer to the instruction bytes
+     * @return whether the instruction was handled and the next PC. The PC is ignored when unhandled.
      */
-    virtual std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t /*addr*/, size_t /*len*/, uint8_t const* /*instr*/) {
+    virtual std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t /*addr*/, std::size_t /*len*/, uint8_t const* /*instr*/) {
         return {false, 0};
     };
     /**
@@ -218,6 +224,8 @@ public:
      * @return non-owning pointer to the control interface of the architecture or nullptr if control is not supported
      */
     virtual checkpoint_if* get_checkpoint_if() { return nullptr; };
+
+    using unknown_instr_cb_t = std::tuple<bool, uint64_t>(arch_if* core, uint64_t addr, std::size_t len, uint8_t const* instr);
 
     /**
      * @brief trigger gdb stop event to resume fetch instruction thread

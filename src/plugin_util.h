@@ -1,4 +1,3 @@
-
 /*---------------------------------------------------------
 Copyright (c) 2015 Jeff Preshing
 
@@ -19,16 +18,12 @@ misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
 ---------------------------------------------------------*/
 
-#ifndef CPP11OM_BITFIELD_H
-#define CPP11OM_BITFIELD_H
+#ifndef DBT_RISE_PLUGIN_UTIL_H
+#define DBT_RISE_PLUGIN_UTIL_H
 
 #include <cassert>
-/**
- * \ingroup scc-common
- */
-/**@{*/
-//! @brief SCC common utilities
-namespace util {
+
+namespace iss::detail {
 /**
  * @brief bit field element
  *
@@ -89,106 +84,6 @@ public:
         return tmp;
     }
 };
+} // namespace iss::detail
 
-/**
- * @brief array of bit field elements
- *
- * BitFieldArray<>: Used internally by ADD_BITFIELD_ARRAY macro.
- * All members are public to simplify compliance with sections 9.0.7 and
- * 9.5.1 of the C++11 standard, thereby avoiding undefined behavior.
- */
-template <typename T, int BaseOffset, int BitsPerItem, int NumItems> class BitFieldArray {
-public:
-    T value;
-
-    static_assert(BaseOffset + BitsPerItem * NumItems <= static_cast<int>(sizeof(T)) * 8, "Array exceeds bitfield boundaries");
-    static_assert(BitsPerItem < static_cast<int>(sizeof(T)) * 8, "Can't fill entire bitfield with one array element");
-
-    static const T Maximum = (T(1) << BitsPerItem) - 1;
-    T maximum() const { return Maximum; }
-    int numItems() const { return NumItems; }
-
-    class Element {
-    private:
-        T& value;
-        int offset;
-
-    public:
-        Element(T& _value, int _offset)
-        : value(_value)
-        , offset(_offset) {}
-        T mask() const { return Maximum << offset; }
-
-        operator T() const { return (value >> offset) & Maximum; }
-
-        Element& operator=(T v) {
-            assert(v <= Maximum); // v must fit inside the bitfield member
-            value = (value & ~mask()) | (v << offset);
-            return *this;
-        }
-
-        Element& operator+=(T v) {
-            assert(T(*this) + v <= Maximum); // result must fit inside the bitfield member
-            value += v << offset;
-            return *this;
-        }
-
-        Element& operator-=(T v) {
-            assert(T(*this) >= v); // result must not underflow
-            value -= v << offset;
-            return *this;
-        }
-
-        Element& operator++() { return *this += 1; }
-        Element operator++(int) { // postfix form
-            Element tmp(*this);
-            operator++();
-            return tmp;
-        }
-        Element& operator--() { return *this -= 1; }
-        Element operator--(int) { // postfix form
-            Element tmp(*this);
-            operator--();
-            return tmp;
-        }
-    };
-
-    Element operator[](int i) {
-        assert(i >= 0 && i < NumItems); // array index must be in range
-        return Element(value, BaseOffset + BitsPerItem * i);
-    }
-
-    const Element operator[](int i) const {
-        assert(i >= 0 && i < NumItems); // array index must be in range
-        return Element(value, BaseOffset + BitsPerItem * i);
-    }
-};
-} // namespace util
-/**
- * Bitfield definition macros.
- *
- * All members are public to simplify compliance with sections 9.0.7 and
- * 9.5.1 of the C++11 standard, thereby avoiding undefined behavior.
- */
-#define BEGIN_BF_DECL(typeName, T)                                                                                                         \
-    union typeName {                                                                                                                       \
-        struct {                                                                                                                           \
-            T val;                                                                                                                         \
-        } backing;                                                                                                                         \
-        typeName(T v = 0) { backing.val = v; }                                                                                             \
-        typeName& operator=(T v) {                                                                                                         \
-            backing.val = v;                                                                                                               \
-            return *this;                                                                                                                  \
-        }                                                                                                                                  \
-        operator T&() { return backing.val; }                                                                                              \
-        operator T() const { return backing.val; }                                                                                         \
-        T operator()() const { return backing.val; }                                                                                       \
-        using StorageType = T;
-
-#define BF_FIELD(memberName, offset, bits) util::BitFieldMember<StorageType, offset, bits> memberName;
-
-#define BF_ARRAY(memberName, offset, bits, numItems) util::BitFieldArray<StorageType, offset, bits, numItems> memberName;
-
-#define END_BF_DECL() }
-/**@}*/
-#endif // CPP11OM_BITFIELD_H
+#endif // DBT_RISE_PLUGIN_UTIL_H

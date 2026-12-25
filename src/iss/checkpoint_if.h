@@ -35,16 +35,14 @@
 #ifndef _INCL_ISS_CONTROL_IF_H_
 #define _INCL_ISS_CONTROL_IF_H_
 
-#include <cstdint>
-#include <string>
-#include <unordered_map>
+#include <cstddef>
 
 namespace iss {
 
 inline namespace v2 {
 struct checkpoint_if {
 
-    using checkpoint_hndl = size_t;
+    using checkpoint_hndl = std::size_t;
 
     virtual ~checkpoint_if() = default;
     /**

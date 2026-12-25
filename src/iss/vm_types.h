@@ -118,9 +118,7 @@ public:
         return *this;
     }
 
-    addr_t(const addr_t& o)
-    : type(o.type)
-    , access(o.access) {}
+    constexpr addr_t(const addr_t&) = default;
 
     const addr_t& operator=(const addr_t& o) {
         val = o.val;
