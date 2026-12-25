@@ -36,13 +36,15 @@
 #define _ARCH_IF_H_
 
 #include "instrumentation_if.h"
-#include "util/delegate.h"
 #include "vm_types.h"
 #include <dbt_rise_common.h>
 #include <iss/checkpoint_if.h>
 
-#include <iomanip>
-#include <iostream>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <tuple>
+#include <utility>
 
 namespace iss {
 /**
@@ -50,9 +52,9 @@ namespace iss {
  */
 class trap_access {
 public:
-    trap_access(unsigned id, uint64_t addr)
-    : id(id)
-    , addr(addr) {}
+    trap_access(unsigned _id, uint64_t _addr)
+    : id(_id)
+    , addr(_addr) {}
     const unsigned id;
     const uint64_t addr;
 };
@@ -106,7 +108,7 @@ public:
      * @param data pointer to the memory to read into
      * @return success or failure of access
      */
-    inline iss::status read(const addr_t& addr, const unsigned length, uint8_t* const data) { return rd_func(addr, length, data); }
+    virtual iss::status read(const addr_t& addr, const unsigned length, uint8_t* const data) = 0;
     /**
      * @brief read from addresses
      *
@@ -129,7 +131,7 @@ public:
      * @param data pointer to the memory to write from
      * @return success or failure of access
      */
-    inline iss::status write(const addr_t& addr, const unsigned length, const uint8_t* const data) { return wr_func(addr, length, data); }
+    virtual iss::status write(const addr_t& addr, const unsigned length, const uint8_t* const data) = 0;
     /**
      * @brief write to addresses
      *
@@ -149,7 +151,7 @@ public:
      * @param flags trap flags
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t enter_trap(uint64_t flags) { return 0; }
+    virtual uint64_t enter_trap(uint64_t /*flags*/) { return 0; }
     /**
      * @brief vm encountered a trap (exception, interrupt), process accordingly in core
      *
@@ -157,7 +159,7 @@ public:
      * @param addr address where the trap enountered
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t enter_trap(uint64_t flags, uint64_t addr, uint64_t instr) { return 0; }
+    virtual uint64_t enter_trap(uint64_t /*flags*/, uint64_t /*addr*/, uint64_t /*instr*/) { return 0; }
     /**
      * @brief leaves trap execution state
      *
@@ -167,49 +169,43 @@ public:
      * @param flags trap flags
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t leave_trap(uint64_t flags) { return 0; }
+    virtual uint64_t leave_trap(uint64_t /*flags*/) { return 0; }
     /**
      * @brief wait until condition indicated by flags becomes true
      *
      * @param flags indicating the condition
      */
-    virtual void wait_until(uint64_t flags) {}
+    virtual void wait_until(uint64_t /*flags*/) {}
     /**
      * @brief retrieve information to augment the disassembly
      *
      * @return string containing the core status in text form
      */
-    inline void disass_output(uint64_t pc, std::string const& instr) {
-        if(disass_func)
-            disass_func(pc, instr, true);
-    };
+    virtual void disass_output(uint64_t /*pc*/, std::string const& /*instr*/) {};
     /**
      * @brief retrieve information to augment the disassembly without printing the pc
      *
      * @return string containing the core status in text form
      */
-    inline void disass_output(std::string const& instr) {
-        if(disass_func)
-            disass_func(0, instr, false);
-    };
+    virtual void disass_output(std::string const& /*instr*/) {};
     /**
-     * @brief checks if a handler for unknow instructions is registered
+     * @brief checks if a handler for unknown instructions is registered
      *
      * @return true a handler is registered
-     * @return false no handler is regsitered
+     * @return false no handler is registered
      */
-    bool can_handle_unknown_instruction() { return static_cast<bool>(unknown_instr_cb); }
+    virtual bool can_handle_unknown_instruction() { return false; };
     /**
      * @brief calls the handler for unknown instructions
      *
      * @param addr address of the instruction
      * @param len length of the instruction in bytes
-     * @param instr pointer to the instrction word
-     * @return uint64_t address of the next instruction to fetch
+     * @param instr pointer to the instruction bytes
+     * @return whether the instruction was handled and the next PC. The PC is ignored when unhandled.
      */
-    std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t addr, size_t len, uint8_t const* instr) {
-        return unknown_instr_cb(this, addr, len, instr);
-    }
+    virtual std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t /*addr*/, std::size_t /*len*/, uint8_t const* /*instr*/) {
+        return {false, 0};
+    };
     /**
      * @brief get the pointer to the instrumentation interface.
      *
@@ -229,21 +225,13 @@ public:
      */
     virtual checkpoint_if* get_checkpoint_if() { return nullptr; };
 
-    using unknown_instr_cb_t = std::tuple<bool, uint64_t>(arch_if* core, uint64_t addr, size_t len, uint8_t const*);
+    using unknown_instr_cb_t = std::tuple<bool, uint64_t>(arch_if* core, uint64_t addr, std::size_t len, uint8_t const* instr);
 
     /**
      * @brief trigger gdb stop event to resume fetch instruction thread
      */
     virtual void cancel_wait() {}
-
-protected:
-    using rd_func_sig = iss::status(const addr_t&, unsigned, uint8_t*);
-    util::delegate<rd_func_sig> rd_func{nullptr};
-    using wr_func_sig = iss::status(const addr_t&, unsigned, uint8_t const*);
-    util::delegate<wr_func_sig> wr_func{nullptr};
-    util::delegate<unknown_instr_cb_t> unknown_instr_cb{nullptr};
-    util::delegate<void(uint64_t pc, std::string const&, bool)> disass_func{nullptr};
 };
 } // namespace iss
 
-#endif /* _ARCH_IF_H_ */
+#endif /*_ARCH_IF_H_*/

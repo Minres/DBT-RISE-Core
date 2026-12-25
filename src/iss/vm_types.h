@@ -107,9 +107,9 @@ public:
     const address_type type;
     const access_type access;
 
-    constexpr addr_t(address_type addr_type, access_type acc_type, uint32_t space, uint64_t addr)
+    constexpr addr_t(address_type addr_type, access_type acc_type, uint32_t _space, uint64_t addr)
     : val(addr)
-    , space(space)
+    , space(_space)
     , type(addr_type)
     , access(acc_type) {}
 
@@ -117,6 +117,8 @@ public:
         val = o;
         return *this;
     }
+
+    constexpr addr_t(const addr_t&) = default;
 
     const addr_t& operator=(const addr_t& o) {
         val = o.val;
@@ -128,7 +130,7 @@ public:
         return *this;
     }
 
-    addr_t operator++(int unused) { // postfix increment
+    addr_t operator++(int) { // postfix increment
         addr_t ret(*this);
         val++;
         return ret;
@@ -167,9 +169,9 @@ inline std::ostream& operator<<(std::ostream& os, const addr_t& op) {
 template <address_type TYPE> class typed_addr_t : public addr_t {
 public:
     constexpr typed_addr_t()
-    : addr_t(TYPE, access_type::WRITE, 0, 0){};
-    constexpr typed_addr_t(access_type acc_type, uint32_t space, uint64_t v)
-    : addr_t(TYPE, acc_type, space, v) {}
+    : addr_t(TYPE, access_type::WRITE, 0, 0) {};
+    constexpr typed_addr_t(access_type acc_type, uint32_t _space, uint64_t v)
+    : addr_t(TYPE, acc_type, _space, v) {}
     constexpr typed_addr_t(access_type t, uint64_t v)
     : addr_t(TYPE, t, 0, v) {}
     constexpr typed_addr_t(const addr_t& o)
@@ -187,15 +189,15 @@ template <typename T, int ARCH> class PrimitiveTypeHolder {
     using this_type = PrimitiveTypeHolder<T, ARCH>;
 
 public:
-    explicit PrimitiveTypeHolder(T v)
-    : v(v) {}
+    explicit PrimitiveTypeHolder(T _v)
+    : v(_v) {}
     operator const T() const { return v; }
     const this_type operator+(const this_type& other) const { return this_type(v + other.v); }
     this_type& operator++() { // prefix increment
         v++;
         return *this;
     }
-    this_type operator++(int unused) { // postfix increment
+    this_type operator++(int) { // postfix increment
         this_type ret(*this);
         v++;
         return ret;

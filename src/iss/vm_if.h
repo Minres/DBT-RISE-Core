@@ -35,6 +35,7 @@
 #ifndef _VM_IF_H_
 #define _VM_IF_H_
 
+#include <cstdint>
 #include <limits>
 #include <stdexcept>
 
@@ -82,7 +83,7 @@ public:
      * start the simulation
      *
      * @param cond conditions to stop execution
-     * @param dump intermediat code if any
+     * @param dump intermediate code if any
      * @return number of executed instructions
      */
     inline int start(finish_cond_e cond, bool dump = false) { return start(std::numeric_limits<uint64_t>::max(), dump, cond); }

@@ -77,7 +77,9 @@ endif()
 if(WITH_ASMJIT)
     list(APPEND LIB_SOURCES src/iss/asmjit/jit_helper.cpp src/iss/asmjit/vm_util.cpp)
 endif()
+add_subdirectory(plugin-interface)
 add_library(${PROJECT_NAME} STATIC ${LIB_SOURCES})
+target_link_libraries(${PROJECT_NAME} PUBLIC dbt-rise-plugin-interface)
 target_include_directories(${PROJECT_NAME} PUBLIC src)
 if(MSVC)
     target_compile_definitions(${PROJECT_NAME} PUBLIC NOMINMAX)
@@ -107,7 +109,10 @@ endif()
 target_link_libraries(${PROJECT_NAME} PUBLIC Boost::serialization Boost::thread)
 target_link_libraries(${PROJECT_NAME} PUBLIC ${CMAKE_DL_LIBS})
 
-set(LIB_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/dbt_rise_common.h)
+set(LIB_HEADERS
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/dbt_rise_common.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/plugin_util.h
+)
 set_target_properties(${PROJECT_NAME} PROPERTIES
     VERSION ${PROJECT_VERSION}
     FRAMEWORK FALSE
