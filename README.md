@@ -13,16 +13,25 @@ The different backends are:
 
 ## Writing plugins
 
-The following applies to Commit 8699156 (end of 2026).
-The current implementation of the the plugin interface in the [MINRES RISC-V VP](https://github.com/Minres/RISCV-VP) has some expectations towards plugins.  
-Plugins are expected to be shared objects (.so) and provide the free `initPlugin` function with C-linkage and implement the abstract base class `vm_plugin`.
+DBT-RISE loads plugins from shared objects. Each plugin implements `iss::vm_plugin` and exports `initPlugin` with C linkage.
+
+A plugin can consume the canonical C++17 headers from a Core checkout without building Core or SCC.
+
+```cmake
+add_subdirectory("${DBT_RISE_CORE_SOURCE_DIR}/plugin-interface" dbt-rise-plugin-interface)
+add_library(myplugin MODULE myplugin.cpp)
+target_link_libraries(myplugin PRIVATE dbt-rise-plugin-interface)
+```
+
+Set `DBT_RISE_CORE_SOURCE_DIR` to the same Core revision used by the host. The virtual memory and callback operations change the `iss::arch_if` C++ ABI. Rebuild Core, the ISS, the VP, and every loaded plugin together before running them with this interface.
 
 The smallest viable plugin looks like the following:
 
 ```C++
 #include "iss/vm_plugin.h"
 #include "iss/vm_types.h"
-#include <print>
+#include <cstddef>
+#include <cstdio>
 using namespace iss;
 class my_plugin : public vm_plugin {
   bool registration(const char *const, vm_if &) override { return true; }
@@ -32,9 +41,9 @@ class my_plugin : public vm_plugin {
   } 
   void callback(instr_info_t iit) override {
     if (iit.phase_id == PRE_SYNC)
-      std::println("Hello from callback from the start of an instruction");
+      std::puts("Start of instruction");
     else if (iit.phase_id == POST_SYNC)
-      std::println("Hello from callback from the end of an instruction");
+      std::puts("End of instruction");
     return;
   }
 };
@@ -46,6 +55,6 @@ extern "C" {
 // 
 // If no further arguments need to be supplied to the plugin it can also be called using CCI parameters:
 // riscv-vp <...> -p "tb.top.core_complex.plugins=myplugin.so" 
-iss::vm_plugin *initPlugin(int argc, char ** argv) { return new my_plugin(); }
+iss::vm_plugin *initPlugin(std::size_t, const char*[]) { return new my_plugin(); }
 }
 ```
