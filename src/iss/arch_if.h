@@ -145,7 +145,7 @@ public:
      * @param flags trap flags
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t enter_trap(uint64_t /* flags */) { return 0; }
+    virtual uint64_t enter_trap(uint64_t /*flags*/) { return 0; }
     /**
      * @brief vm encountered a trap (exception, interrupt), process accordingly in core
      *
@@ -153,7 +153,7 @@ public:
      * @param addr address where the trap enountered
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t enter_trap(uint64_t /* flags */, uint64_t /* addr */, uint64_t /* instr */) { return 0; }
+    virtual uint64_t enter_trap(uint64_t /*flags*/, uint64_t /*addr*/, uint64_t /*instr*/) { return 0; }
     /**
      * @brief leaves trap execution state
      *
@@ -163,32 +163,32 @@ public:
      * @param flags trap flags
      * @return new (virtual) address to continue from
      */
-    virtual uint64_t leave_trap(uint64_t /* flags */) { return 0; }
+    virtual uint64_t leave_trap(uint64_t /*flags*/) { return 0; }
     /**
      * @brief wait until condition indicated by flags becomes true
      *
      * @param flags indicating the condition
      */
-    virtual void wait_until(uint64_t /* flags */) {}
+    virtual void wait_until(uint64_t /*flags*/) {}
     /**
      * @brief retrieve information to augment the disassembly
      *
      * @return string containing the core status in text form
      */
-    virtual void disass_output(uint64_t pc, std::string const& instr) = 0;
+    virtual void disass_output(uint64_t /*pc*/, std::string const& /*instr*/) {};
     /**
      * @brief retrieve information to augment the disassembly without printing the pc
      *
      * @return string containing the core status in text form
      */
-    virtual void disass_output(std::string const& instr) = 0;
+    virtual void disass_output(std::string const& /*instr*/) {};
     /**
      * @brief checks if a handler for unknow instructions is registered
      *
      * @return true a handler is registered
      * @return false no handler is regsitered
      */
-    virtual bool can_handle_unknown_instruction() = 0;
+    virtual bool can_handle_unknown_instruction() { return false; };
     /**
      * @brief calls the handler for unknown instructions
      *
@@ -197,7 +197,9 @@ public:
      * @param instr pointer to the instrction word
      * @return uint64_t address of the next instruction to fetch
      */
-    virtual std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t addr, size_t len, uint8_t const* instr) = 0;
+    virtual std::tuple<bool, uint64_t> handle_unknown_instruction(uint64_t /*addr*/, size_t /*len*/, uint8_t const* /*instr*/) {
+        return {false, 0};
+    };
     /**
      * @brief get the pointer to the instrumentation interface.
      *
@@ -224,4 +226,4 @@ public:
 };
 } // namespace iss
 
-#endif /* _ARCH_IF_H_ */
+#endif /*_ARCH_IF_H_*/
